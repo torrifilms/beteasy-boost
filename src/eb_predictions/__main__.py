@@ -10,6 +10,7 @@ from zoneinfo import ZoneInfo
 import httpx
 
 from .matches import collect_picks
+from .esports import collect_esports_picks
 from .writer import write_posts, OpenAIText
 from .settle import settle_past_predictions, update_statistics
 from .names import russian_team_name
@@ -28,6 +29,10 @@ def map_risk(raw: str) -> str:
 
 def map_sport(raw: str) -> str:
     r = (raw or "").lower()
+    if "cs2" in r or "csgo" in r or "counter" in r:
+        return "cs2"
+    if "dota" in r:
+        return "dota2"
     if "football" in r or "футбол" in r or "soccer" in r:
         return "футбол"
     if "hockey" in r or "хоккей" in r:
@@ -96,6 +101,12 @@ def main() -> None:
     print("Собираем новые прогнозы на сегодня/завтра...")
     limit = int(os.getenv("MAX_MATCHES", "12"))
     picks = collect_picks(client, limit)
+
+    print("Добавляем прогнозы по CS2 и Dota 2...")
+    esports = collect_esports_picks(client, limit_per_game=4)
+    picks.extend(esports)
+    print(f"Всего кандидатов: {len(picks)} (из них киберспорта: {len(esports)})")
+
     if not picks:
         print("Нет подходящих матчей для публикации.")
         return
