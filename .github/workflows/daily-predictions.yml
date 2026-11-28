@@ -28,4 +28,5 @@ jobs:
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           LLM_BASE_URL: ${{ secrets.LLM_BASE_URL || 'https://api.x.ai/v1' }}
           LLM_MODEL: ${{ secrets.LLM_MODEL || 'grok-4.7' }}
+          PANDASCORE_KEY: ${{ secrets.PANDASCORE_KEY }}
           MAX_MATCHES: "12"
