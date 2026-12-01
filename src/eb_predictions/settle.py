@@ -9,6 +9,7 @@ from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from .results import fetch_results, find_result
+from .esports_results import fetch_esports_results, find_esports_result
 
 MSK = ZoneInfo("Europe/Moscow")
 
@@ -156,7 +157,14 @@ def settle_past_predictions(client: httpx.Client, wp_url: str, auth: tuple[str, 
 
     now = datetime.now(MSK)
     results_cache: dict[str, list] = {}
+    esports_cache: dict[str, list] = {}
     settled_count = 0
+
+    # Предзагружаем результаты киберспорта
+    print("Загружаем результаты CS2 и Dota 2...")
+    esports_cache["csgo"] = fetch_esports_results(client, "csgo", days=4)
+    esports_cache["dota2"] = fetch_esports_results(client, "dota2", days=4)
+    print(f"  CS2 результатов: {len(esports_cache['csgo'])}, Dota 2: {len(esports_cache['dota2'])}")
 
     for post in posts:
         acf = post.get("acf") or {}
@@ -168,16 +176,27 @@ def settle_past_predictions(client: httpx.Client, wp_url: str, auth: tuple[str, 
         team2 = acf.get("pr_team2") or ""
         bet = acf.get("bet_type") or ""
         dt_str = acf.get("match_datetime") or ""
+        sport = (acf.get("sport") or "").lower()
 
         match_dt = _parse_match_datetime(dt_str)
         if not match_dt or match_dt > now - timedelta(hours=2):
             continue
 
-        date_key = match_dt.strftime("%Y-%m-%d")
-        if date_key not in results_cache:
-            results_cache[date_key] = fetch_results(client, match_dt)
+        match_result = None
 
-        match_result = find_result(results_cache[date_key], team1, team2)
+        # Киберспорт
+        if "cs2" in sport or "csgo" in sport:
+            match_result = find_esports_result(esports_cache["csgo"], team1, team2)
+        elif "dota" in sport:
+            match_result = find_esports_result(esports_cache["dota2"], team1, team2)
+
+        # Футбол и другие виды спорта
+        if not match_result:
+            date_key = match_dt.strftime("%Y-%m-%d")
+            if date_key not in results_cache:
+                results_cache[date_key] = fetch_results(client, match_dt)
+            match_result = find_result(results_cache[date_key], team1, team2)
+
         if not match_result:
             continue
 
