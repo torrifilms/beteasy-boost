@@ -32,14 +32,15 @@ class OpenAIText:
     def complete(self, prompt: str) -> str:
         body: dict = {
             "model": self.model,
-            "temperature": 0.4,
+            "temperature": 0.45,
             "response_format": {"type": "json_object"},
             "messages": [
                 {
                     "role": "system",
                     "content": (
-                        "Ты редактор спортивных прогнозов. Пишешь по-русски, коротко и по делу. "
-                        "Не меняешь уже выбранную ставку и коэффициент. Не обещаешь выигрыш."
+                        "Ты опытный спортивный аналитик. Пишешь по-русски, экспертно и конкретно. "
+                        "Не меняешь уже выбранную ставку, коэффициент и вероятность. Не обещаешь выигрыш. "
+                        "Избегаешь общих фраз вроде «команды покажут характер» и «всё решит мотивация»."
                     ),
                 },
                 {"role": "user", "content": prompt},
@@ -87,6 +88,24 @@ def fallback_html(pick: PlannedPick, other_posts: list[dict] | None = None) -> s
     )
 
 
+def _sport_hint(pick: PlannedPick) -> str:
+    sport = (getattr(pick, "sport", "") or "").lower()
+    if "cs2" in sport or "csgo" in sport:
+        return (
+            "Киберспорт (CS2). Упомяни форму команд, стиль игры, карты, индивидуальную форму игроков, "
+            "недавние результаты на крупных турнирах. Избегай футбольных терминов."
+        )
+    if "dota" in sport:
+        return (
+            "Киберспорт (Dota 2). Упомяни форму команд, драфт, мету, индивидуальную силу игроков, "
+            "результаты на мейджорах. Избегай футбольных терминов."
+        )
+    return (
+        "Футбол. Упомяни форму команд, статистику личных встреч, мотивацию, "
+        "травмы/дисквалификации ключевых игроков, тактический аспект."
+    )
+
+
 def _prompt(picks: list[PlannedPick], other_posts: list[dict] | None) -> str:
     rows = [
         {
@@ -98,18 +117,24 @@ def _prompt(picks: list[PlannedPick], other_posts: list[dict] | None) -> str:
             "odds": pick.odds,
             "probability_percent": round(pick.probability * 100),
             "team1_win_percent": pick.stake,
+            "sport_hint": _sport_hint(pick),
         }
         for pick in picks
     ]
     links_hint = ""
     if other_posts:
         sample = random.sample(other_posts, min(3, len(other_posts)))
-        links_hint = " В конце добавь абзац <p><strong>Смотрите также:</strong> " + ", ".join(
-            f'<a href="{p["link"]}">{p["title"]}</a>' for p in sample if p.get("link")
-        ) + ".</p>"
+        links_hint = (
+            " В конце добавь абзац <p><strong>Смотрите также:</strong> "
+            + ", ".join(f'<a href="{p["link"]}">{p["title"]}</a>' for p in sample if p.get("link"))
+            + ".</p>"
+        )
     return (
-        "Для каждого матча напиши разбор на 3–5 абзацев в HTML (только теги p, strong, ul, li, a). "
-        "Ставку, коэффициент и процент не меняй. " + links_hint +
+        "Для каждого матча напиши разбор на 4–6 абзацев в HTML (только теги p, strong, ul, li, a). "
+        "Структура: 1) краткий контекст матча, 2) форма и статистика, "
+        "3) ключевые факторы (травмы, мотивация, тактика/стиль), 4) вывод по ставке. "
+        "Ставку, коэффициент и процент не меняй. Пиши конкретно, без воды."
+        + links_hint +
         " Верни JSON {\"items\":[{\"match_key\":\"...\",\"html\":\"...\"}]}.\n"
         + json.dumps(rows, ensure_ascii=False)
     )
