@@ -28,20 +28,21 @@ def map_risk(raw: str) -> str:
 
 
 def map_sport(raw: str) -> str:
+    """Возвращает английский ключ для фильтра на сайте."""
     r = (raw or "").lower()
     if "cs2" in r or "csgo" in r or "counter" in r:
         return "cs2"
     if "dota" in r:
         return "dota2"
     if "football" in r or "футбол" in r or "soccer" in r:
-        return "футбол"
+        return "football"
     if "hockey" in r or "хоккей" in r:
-        return "хоккей"
+        return "hockey"
     if "tennis" in r or "теннис" in r:
-        return "теннис"
+        return "tennis"
     if "basket" in r or "баскет" in r:
-        return "баскетбол"
-    return "футбол"
+        return "basketball"
+    return "football"
 
 
 def format_match_datetime(dt: datetime) -> str:
@@ -185,7 +186,6 @@ def main() -> None:
             print(f"Исключение при публикации: {exc}")
 
     print(f"Готово. Опубликовано новых: {published}, пропущено дублей: {skipped}")
-
 
 
 def transliterate(text: str) -> str:
