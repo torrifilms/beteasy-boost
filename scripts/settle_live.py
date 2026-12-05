@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Расчёт прогнозов:
 - Футбол: API-Football
-- Dota 2: OpenDota (api.opendota.com) — бесплатно, без ключа
-- CS2: PandaScore (пока) + алиасы
+- Dota 2: OpenDota (api.opendota.com) — бесплатно
+- CS2: Cito API (demo key)
 - НХЛ / НБА: ESPN
 """
 
@@ -22,7 +22,7 @@ if not wp_url.startswith("http"):
 auth = (os.environ.get("WP_USERNAME", ""), os.environ.get("WP_APP_PASSWORD", ""))
 
 API_FOOTBALL_KEY = os.environ.get("API_FOOTBALL_KEY", "")
-PANDASCORE_KEY = os.environ.get("PANDASCORE_KEY", "")
+CITO_KEY = os.environ.get("CITO_API_KEY", "pk_demo_cito_live_a06c129e0a9ce1c39c3035bd187541c4")
 
 TEAM_ALIASES = {
     "нави": "navi", "натус": "navi", "натусвинчере": "navi",
@@ -33,7 +33,7 @@ TEAM_ALIASES = {
     "моуз": "mouz", "биг": "big", "соу": "saw", "нип": "nip",
     "энви": "envy", "паривижн": "parivision", "форзе": "forze",
     "немига": "nemiga", "легаси": "legacy", "пейн": "pain",
-    "1w": "1win", "1wteam": "1win",
+    "1w": "1win", "1wteam": "1win", "infinite": "infinite", "noirverse": "noirverse",
 }
 
 def normalize(name):
@@ -101,32 +101,60 @@ def find_match(results, team1, team2):
             return r, True
     return None, False
 
+def fetch_cito_cs2(client: httpx.Client) -> list:
+    """Cito API: последние завершённые матчи CS2."""
+    results = []
+    try:
+        resp = client.get(
+            "https://api.citoapi.com/api/v1/cs2/matches/recent",
+            params={"limit": 50},
+            headers={"x-api-key": CITO_KEY},
+            timeout=30,
+        )
+        if resp.status_code != 200:
+            print(f"Cito CS2: HTTP {resp.status_code}")
+            return []
+        data = resp.json()
+        if not data.get("success"):
+            print(f"Cito CS2: success=false")
+            return []
+        for m in data.get("data") or []:
+            t1 = m.get("team1Name") or ""
+            t2 = m.get("team2Name") or ""
+            s1 = m.get("team1Score")
+            s2 = m.get("team2Score")
+            if not t1 or not t2 or s1 is None or s2 is None:
+                continue
+            results.append({
+                "home": t1,
+                "away": t2,
+                "score": f"{s1}-{s2}",
+                "home_score": int(s1),
+                "away_score": int(s2),
+                "source": "cito",
+            })
+    except Exception as e:
+        print(f"Cito CS2 ошибка: {e}")
+    print(f"Cito CS2: {len(results)} результатов")
+    return results
+
 def fetch_opendota(client: httpx.Client) -> list:
-    """OpenDota: последние про-матчи Dota 2. Бесплатно, без ключа."""
     results = []
     try:
         resp = client.get("https://api.opendota.com/api/proMatches", timeout=30)
         if resp.status_code != 200:
-            print(f"OpenDota: HTTP {resp.status_code}")
             return []
-        matches = resp.json() or []
-        for m in matches:
+        for m in resp.json() or []:
             radiant = m.get("radiant_name") or ""
             dire = m.get("dire_name") or ""
             if not radiant or not dire:
                 continue
             radiant_win = bool(m.get("radiant_win"))
-            # Счёт серии не всегда есть, ставим 1-0 / 0-1
-            if radiant_win:
-                hs, as_ = 1, 0
-            else:
-                hs, as_ = 0, 1
+            hs, as_ = (1, 0) if radiant_win else (0, 1)
             results.append({
-                "home": radiant,
-                "away": dire,
+                "home": radiant, "away": dire,
                 "score": f"{hs}-{as_}",
-                "home_score": hs,
-                "away_score": as_,
+                "home_score": hs, "away_score": as_,
                 "source": "opendota",
             })
     except Exception as e:
@@ -134,14 +162,13 @@ def fetch_opendota(client: httpx.Client) -> list:
     print(f"OpenDota: {len(results)} результатов")
     return results
 
-def fetch_api_football(client: httpx.Client, days: int = 7) -> list:
+def fetch_api_football(client: httpx.Client, days: int = 3) -> list:
     if not API_FOOTBALL_KEY:
-        print("API_FOOTBALL_KEY не задан")
         return []
     results = []
     headers = {"x-apisports-key": API_FOOTBALL_KEY}
     today = date.today()
-    for i in range(min(days, 3)):
+    for i in range(days):
         d = (today - timedelta(days=i)).isoformat()
         try:
             resp = client.get(
@@ -171,52 +198,6 @@ def fetch_api_football(client: httpx.Client, days: int = 7) -> list:
         except Exception:
             pass
     print(f"API-Football: {len(results)} результатов")
-    return results
-
-def fetch_pandascore(client: httpx.Client, game: str, pages: int = 2) -> list:
-    if not PANDASCORE_KEY:
-        return []
-    results = []
-    endpoint = f"https://api.pandascore.co/{game}/matches/past"
-    for page in range(1, pages + 1):
-        try:
-            resp = client.get(
-                endpoint,
-                params={"token": PANDASCORE_KEY, "per_page": 100, "page": page, "sort": "-begin_at"},
-                timeout=30,
-            )
-            if resp.status_code != 200:
-                break
-            matches = resp.json() or []
-            if not matches:
-                break
-            for m in matches:
-                opponents = m.get("opponents") or []
-                if len(opponents) < 2:
-                    continue
-                home = (opponents[0].get("opponent") or {}).get("name") or ""
-                away = (opponents[1].get("opponent") or {}).get("name") or ""
-                if not home or not away:
-                    continue
-                results_data = m.get("results") or []
-                if len(results_data) >= 2:
-                    hs = int(results_data[0].get("score") or 0)
-                    as_ = int(results_data[1].get("score") or 0)
-                else:
-                    winner = m.get("winner") or {}
-                    winner_id = winner.get("id")
-                    t1_id = (opponents[0].get("opponent") or {}).get("id")
-                    hs = 1 if winner_id == t1_id else 0
-                    as_ = 0 if winner_id == t1_id else 1
-                results.append({
-                    "home": home, "away": away,
-                    "score": f"{hs}-{as_}",
-                    "home_score": hs, "away_score": as_,
-                    "source": f"pandascore-{game}",
-                })
-        except Exception:
-            break
-    print(f"PandaScore {game}: {len(results)} результатов")
     return results
 
 def fetch_espn_results(client: httpx.Client, sport: str, league: str, days: int = 7) -> list:
@@ -271,7 +252,7 @@ def main():
     with httpx.Client(timeout=60) as client:
         results.extend(fetch_api_football(client, days=3))
         results.extend(fetch_opendota(client))
-        results.extend(fetch_pandascore(client, "csgo", pages=2))
+        results.extend(fetch_cito_cs2(client))
         results.extend(fetch_espn_results(client, "basketball", "nba", days=7))
         results.extend(fetch_espn_results(client, "hockey", "nhl", days=7))
 
