@@ -31,6 +31,7 @@ def main():
     page = 1
     updated = 0
     checked = 0
+    errors = 0
 
     while True:
         resp = client.get(
@@ -38,6 +39,7 @@ def main():
             params={"per_page": 50, "page": page, "status": "publish", "_fields": "id,acf"},
         )
         if resp.status_code != 200:
+            print(f"Ошибка получения страницы {page}: {resp.status_code}")
             break
         posts = resp.json()
         if not posts:
@@ -46,24 +48,31 @@ def main():
         for post in posts:
             checked += 1
             acf = post.get("acf") or {}
-            current = (acf.get("sport") or "").strip().lower()
-            new_val = MAP.get(current)
-            if new_val and new_val != current:
-                r = client.post(
-                    f"{WP_URL}/wp-json/wp/v2/prediction/{post['id']}",
-                    json={"acf": {"sport": new_val}},
-                )
-                if r.status_code == 200:
-                    updated += 1
-                    print(f"ID {post['id']}: {current} → {new_val}")
-                else:
-                    print(f"Ошибка ID {post['id']}: {r.status_code}")
+            current = (acf.get("sport") or "").strip()
+            current_lower = current.lower()
+            new_val = MAP.get(current_lower)
+            if not new_val:
+                continue
+            if new_val == current:
+                continue
+
+            r = client.post(
+                f"{WP_URL}/wp-json/wp/v2/prediction/{post['id']}",
+                json={"acf": {"sport": new_val}},
+            )
+            if r.status_code == 200:
+                updated += 1
+                print(f"ID {post['id']}: {current} → {new_val}")
+            else:
+                errors += 1
+                body = r.text[:200].replace("\n", " ")
+                print(f"Ошибка ID {post['id']}: {r.status_code} {body}")
 
         page += 1
         if len(posts) < 50:
             break
 
-    print(f"\nГотово. Проверено: {checked}, обновлено: {updated}")
+    print(f"\nГотово. Проверено: {checked}, обновлено: {updated}, ошибок: {errors}")
 
 if __name__ == "__main__":
     main()
