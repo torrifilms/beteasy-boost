@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Расчёт прогнозов:
-- Футбол: API-Football
-- Dota 2: OpenDota (api.opendota.com) — бесплатно
-- CS2: Cito API (demo key)
+- Футбол: ESPN Soccer (EPL, La Liga, Bundesliga, Serie A, UCL, RPL)
+- Dota 2: OpenDota
+- CS2: Cito API
 - НХЛ / НБА: ESPN
 """
 
@@ -10,30 +10,27 @@ import os, httpx, re, sys
 from datetime import datetime, timedelta, date
 from zoneinfo import ZoneInfo
 
-try:
-    from results_from_1710 import RESULTS_FROM_1710
-except ImportError:
-    RESULTS_FROM_1710 = []
-
 MSK = ZoneInfo("Europe/Moscow")
 wp_url = os.environ.get("WP_BASE_URL", "https://beteasy.ru").rstrip("/")
 if not wp_url.startswith("http"):
     wp_url = "https://" + wp_url
 auth = (os.environ.get("WP_USERNAME", ""), os.environ.get("WP_APP_PASSWORD", ""))
 
-API_FOOTBALL_KEY = os.environ.get("API_FOOTBALL_KEY", "")
 CITO_KEY = os.environ.get("CITO_API_KEY", "pk_demo_cito_live_a06c129e0a9ce1c39c3035bd187541c4")
 
 TEAM_ALIASES = {
-    "нави": "navi", "натус": "navi", "натусвинчере": "navi",
-    "виталити": "vitality", "виталитити": "vitality",
-    "гамерлегион": "gamerlegion", "спирит": "spirit",
+    "нави": "navi", "виталити": "vitality", "спирит": "spirit",
     "тимспирит": "teamspirit", "фазе": "faze", "ликвид": "liquid",
-    "астралис": "astralis", "хероик": "heroic", "клауднайн": "cloud9",
-    "моуз": "mouz", "биг": "big", "соу": "saw", "нип": "nip",
-    "энви": "envy", "паривижн": "parivision", "форзе": "forze",
-    "немига": "nemiga", "легаси": "legacy", "пейн": "pain",
-    "1w": "1win", "1wteam": "1win", "infinite": "infinite", "noirverse": "noirverse",
+    "моуз": "mouz", "биг": "big", "нип": "nip",
+    "барса": "barcelona", "барселона": "barcelona",
+    "реал": "realmadrid", "реалмадрид": "realmadrid",
+    "бавария": "bayern", "байерн": "bayern",
+    "дортмунд": "dortmund", "манчестер": "manchester",
+    "ливерпуль": "liverpool", "челси": "chelsea",
+    "арсенал": "arsenal", "ювентус": "juventus",
+    "интер": "inter", "милан": "milan",
+    "псж": "psg", "зенит": "zenit", "спартак": "spartak",
+    "цска": "cska", "локомотив": "lokomotiv",
 }
 
 def normalize(name):
@@ -101,8 +98,55 @@ def find_match(results, team1, team2):
             return r, True
     return None, False
 
+def fetch_espn_soccer(client: httpx.Client, days: int = 7) -> list:
+    """ESPN: футбольные лиги."""
+    leagues = ["eng.1", "esp.1", "ger.1", "ita.1", "uefa.champions", "rus.1", "fra.1"]
+    results = []
+    today = date.today()
+    for league in leagues:
+        for i in range(days):
+            d = (today - timedelta(days=i)).strftime("%Y%m%d")
+            url = f"https://site.api.espn.com/apis/site/v2/sports/soccer/{league}/scoreboard"
+            try:
+                resp = client.get(url, params={"dates": d}, timeout=20)
+                if resp.status_code != 200:
+                    continue
+                data = resp.json()
+                for event in data.get("events", []):
+                    status = event.get("status", {}).get("type", {}).get("state", "")
+                    if status != "post":
+                        continue
+                    competitions = event.get("competitions") or []
+                    if not competitions:
+                        continue
+                    comp = competitions[0]
+                    competitors = comp.get("competitors") or []
+                    if len(competitors) < 2:
+                        continue
+                    home = away = None
+                    hs = as_ = None
+                    for c in competitors:
+                        team = c.get("team", {}).get("displayName") or c.get("team", {}).get("name") or ""
+                        score = c.get("score")
+                        if c.get("homeAway") == "home":
+                            home = team
+                            hs = int(score) if score is not None else None
+                        else:
+                            away = team
+                            as_ = int(score) if score is not None else None
+                    if home and away and hs is not None and as_ is not None:
+                        results.append({
+                            "home": home, "away": away,
+                            "score": f"{hs}-{as_}",
+                            "home_score": hs, "away_score": as_,
+                            "source": f"espn-{league}",
+                        })
+            except Exception:
+                pass
+    print(f"ESPN Soccer: {len(results)} результатов")
+    return results
+
 def fetch_cito_cs2(client: httpx.Client) -> list:
-    """Cito API: последние завершённые матчи CS2."""
     results = []
     try:
         resp = client.get(
@@ -112,11 +156,9 @@ def fetch_cito_cs2(client: httpx.Client) -> list:
             timeout=30,
         )
         if resp.status_code != 200:
-            print(f"Cito CS2: HTTP {resp.status_code}")
             return []
         data = resp.json()
         if not data.get("success"):
-            print(f"Cito CS2: success=false")
             return []
         for m in data.get("data") or []:
             t1 = m.get("team1Name") or ""
@@ -126,15 +168,13 @@ def fetch_cito_cs2(client: httpx.Client) -> list:
             if not t1 or not t2 or s1 is None or s2 is None:
                 continue
             results.append({
-                "home": t1,
-                "away": t2,
+                "home": t1, "away": t2,
                 "score": f"{s1}-{s2}",
-                "home_score": int(s1),
-                "away_score": int(s2),
+                "home_score": int(s1), "away_score": int(s2),
                 "source": "cito",
             })
-    except Exception as e:
-        print(f"Cito CS2 ошибка: {e}")
+    except Exception:
+        pass
     print(f"Cito CS2: {len(results)} результатов")
     return results
 
@@ -157,47 +197,9 @@ def fetch_opendota(client: httpx.Client) -> list:
                 "home_score": hs, "away_score": as_,
                 "source": "opendota",
             })
-    except Exception as e:
-        print(f"OpenDota ошибка: {e}")
+    except Exception:
+        pass
     print(f"OpenDota: {len(results)} результатов")
-    return results
-
-def fetch_api_football(client: httpx.Client, days: int = 3) -> list:
-    if not API_FOOTBALL_KEY:
-        return []
-    results = []
-    headers = {"x-apisports-key": API_FOOTBALL_KEY}
-    today = date.today()
-    for i in range(days):
-        d = (today - timedelta(days=i)).isoformat()
-        try:
-            resp = client.get(
-                "https://v3.football.api-sports.io/fixtures",
-                params={"date": d, "status": "FT"},
-                headers=headers,
-                timeout=30,
-            )
-            if resp.status_code != 200:
-                continue
-            data = resp.json()
-            if data.get("errors"):
-                continue
-            for item in data.get("response", []):
-                teams = item.get("teams", {})
-                goals = item.get("goals", {})
-                home = teams.get("home", {}).get("name", "")
-                away = teams.get("away", {}).get("name", "")
-                hs, as_ = goals.get("home"), goals.get("away")
-                if home and away and hs is not None and as_ is not None:
-                    results.append({
-                        "home": home, "away": away,
-                        "score": f"{hs}-{as_}",
-                        "home_score": int(hs), "away_score": int(as_),
-                        "source": "api-football",
-                    })
-        except Exception:
-            pass
-    print(f"API-Football: {len(results)} результатов")
     return results
 
 def fetch_espn_results(client: httpx.Client, sport: str, league: str, days: int = 7) -> list:
@@ -207,7 +209,7 @@ def fetch_espn_results(client: httpx.Client, sport: str, league: str, days: int 
         d = (today - timedelta(days=i)).strftime("%Y%m%d")
         url = f"https://site.api.espn.com/apis/site/v2/sports/{sport}/{league}/scoreboard"
         try:
-            resp = client.get(url, params={"dates": d}, timeout=30)
+            resp = client.get(url, params={"dates": d}, timeout=20)
             if resp.status_code != 200:
                 continue
             data = resp.json()
@@ -250,7 +252,7 @@ def main():
     results = []
 
     with httpx.Client(timeout=60) as client:
-        results.extend(fetch_api_football(client, days=3))
+        results.extend(fetch_espn_soccer(client, days=7))
         results.extend(fetch_opendota(client))
         results.extend(fetch_cito_cs2(client))
         results.extend(fetch_espn_results(client, "basketball", "nba", days=7))
@@ -292,7 +294,7 @@ def main():
             match, swapped = find_match(results, team1, team2)
             if not match:
                 not_found += 1
-                if "cs2" in sport or "dota" in sport:
+                if "football" in sport or "футбол" in sport:
                     print(f"Не найден: {team1} — {team2} ({sport})")
                 continue
 
