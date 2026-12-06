@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Расчёт прогнозов:
-- Футбол: ESPN Soccer (EPL, La Liga, Bundesliga, Serie A, UCL, RPL)
+- Футбол: ESPN Soccer
 - Dota 2: OpenDota
 - CS2: Cito API
 - НХЛ / НБА: ESPN
@@ -19,18 +19,31 @@ auth = (os.environ.get("WP_USERNAME", ""), os.environ.get("WP_APP_PASSWORD", "")
 CITO_KEY = os.environ.get("CITO_API_KEY", "pk_demo_cito_live_a06c129e0a9ce1c39c3035bd187541c4")
 
 TEAM_ALIASES = {
+    # CS2 / Dota
     "нави": "navi", "виталити": "vitality", "спирит": "spirit",
     "тимспирит": "teamspirit", "фазе": "faze", "ликвид": "liquid",
     "моуз": "mouz", "биг": "big", "нип": "nip",
-    "барса": "barcelona", "барселона": "barcelona",
-    "реал": "realmadrid", "реалмадрид": "realmadrid",
-    "бавария": "bayern", "байерн": "bayern",
-    "дортмунд": "dortmund", "манчестер": "manchester",
-    "ливерпуль": "liverpool", "челси": "chelsea",
-    "арсенал": "arsenal", "ювентус": "juventus",
-    "интер": "inter", "милан": "milan",
-    "псж": "psg", "зенит": "zenit", "спартак": "spartak",
-    "цска": "cska", "локомотив": "lokomotiv",
+    # Football RU → EN
+    "ланс": "lens", "гавр": "lehavre", "монако": "monaco", "анже": "angers",
+    "наполи": "napoli", "лечче": "lecce", "айнтрахт": "eintracht",
+    "вердер": "werder", "вильярреал": "villarreal", "реалсосьедад": "realsociedad",
+    "ноттингем": "nottingham", "форест": "forest", "брайтон": "brighton",
+    "лилль": "lille", "осер": "auxerre", "манчестерюнайтед": "manchesterunited",
+    "ковентри": "coventry", "лидс": "leeds", "ипсвич": "ipswich",
+    "астонвилла": "astonvilla", "кристалпэлас": "crystalpalace",
+    "борнмут": "bournemouth", "халл": "hull", "фрайбург": "freiburg",
+    "хоффенхайм": "hoffenheim", "лейпциг": "leipzig", "майнц": "mainz",
+    "аугсбург": "augsburg", "кёльн": "cologne", "байер": "bayer",
+    "боруссия": "borussia", "унион": "union", "гамбург": "hamburg",
+    "монца": "monza", "комо": "como", "челси": "chelsea",
+    "ливерпуль": "liverpool", "алавес": "alaves", "эспаньол": "espanyol",
+    "тулуза": "toulouse", "псж": "psg", "болонья": "bologna",
+    "рома": "roma", "бавария": "bayern", "падерборн": "paderborn",
+    "барселона": "barcelona", "реал": "realmadrid", "зенит": "zenit",
+    "спартак": "spartak", "цска": "cska", "локомотив": "lokomotiv",
+    "дортмунд": "dortmund", "арсенал": "arsenal", "ювентус": "juventus",
+    "интер": "inter", "милан": "milan", "атлетико": "atletico",
+    "севилья": "sevilla", "бетис": "betis", "валенсия": "valencia",
 }
 
 def normalize(name):
@@ -99,7 +112,6 @@ def find_match(results, team1, team2):
     return None, False
 
 def fetch_espn_soccer(client: httpx.Client, days: int = 7) -> list:
-    """ESPN: футбольные лиги."""
     leagues = ["eng.1", "esp.1", "ger.1", "ita.1", "uefa.champions", "rus.1", "fra.1"]
     results = []
     today = date.today()
