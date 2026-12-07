@@ -23,7 +23,7 @@ TEAM_ALIASES = {
     "нави": "navi", "виталити": "vitality", "спирит": "spirit",
     "тимспирит": "teamspirit", "фазе": "faze", "ликвид": "liquid",
     "моуз": "mouz", "биг": "big", "нип": "nip",
-    # Football RU → EN
+    # Football
     "ланс": "lens", "гавр": "lehavre", "монако": "monaco", "анже": "angers",
     "наполи": "napoli", "лечче": "lecce", "айнтрахт": "eintracht",
     "вердер": "werder", "вильярреал": "villarreal", "реалсосьедад": "realsociedad",
@@ -44,6 +44,15 @@ TEAM_ALIASES = {
     "дортмунд": "dortmund", "арсенал": "arsenal", "ювентус": "juventus",
     "интер": "inter", "милан": "milan", "атлетико": "atletico",
     "севилья": "sevilla", "бетис": "betis", "валенсия": "valencia",
+    # New from logs
+    "марсель": "marseille", "ницца": "nice", "парма": "parma",
+    "хетафе": "getafe", "удинезе": "udinese", "эльверсберг": "elversberg",
+    "штутгарт": "stuttgart", "тоттенхэм": "tottenham", "ренн": "rennes",
+    "брест": "brest", "атлетик": "athletic", "шальке": "schalke",
+    "труа": "troyes", "лион": "lyon", "лацио": "lazio",
+    "аталанта": "atalanta", "ньюкасл": "newcastle", "сандерленд": "sunderland",
+    "эвертон": "everton", "фулхэм": "fulham", "осасуна": "osasuna",
+    "эльче": "elche", "дженоа": "genoa", "торино": "torino",
 }
 
 def normalize(name):
@@ -105,9 +114,10 @@ def find_match(results, team1, team2):
         h, a = normalize(r.get("home", "")), normalize(r.get("away", ""))
         if not h or not a:
             continue
-        if (n1 in h or h in n1) and (n2 in a or a in n2):
+        # Flexible match: any significant overlap
+        if (n1 in h or h in n1 or n1[:5] in h) and (n2 in a or a in n2 or n2[:5] in a):
             return r, False
-        if (n2 in h or h in n2) and (n1 in a or a in n1):
+        if (n2 in h or h in n2 or n2[:5] in h) and (n1 in a or a in n1 or n1[:5] in a):
             return r, True
     return None, False
 
