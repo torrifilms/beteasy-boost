@@ -106,9 +106,12 @@ def outcomes_from_espn(
 
 
 def most_likely(markets: dict[str, list[Outcome]]) -> Outcome | None:
+    """Берём только уверенные исходы. Минимум 58% после снятия маржи."""
     chosen: Outcome | None = None
     for market in markets.values():
         for outcome in market:
+            if outcome.probability < 0.58:
+                continue
             if chosen is None or outcome.probability > chosen.probability:
                 chosen = outcome
     return chosen
@@ -127,8 +130,8 @@ def team1_percent(markets: dict[str, list[Outcome]]) -> int:
 
 
 def risk_and_bank(probability: float) -> tuple[str, int]:
-    if probability >= 0.62:
+    if probability >= 0.68:
         return "low", 3
-    if probability >= 0.54:
+    if probability >= 0.60:
         return "medium", 2
     return "high", 1
