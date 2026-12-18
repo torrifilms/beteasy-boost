@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Расчёт прогнозов (все страницы):
+"""Расчёт прогнозов (все страницы, окно 90 дней):
 - Футбол: ESPN Soccer
 - Dota 2: OpenDota
 - CS2: Cito API
@@ -117,7 +117,7 @@ def find_match(results, team1, team2):
             return r, True
     return None, False
 
-def fetch_espn_soccer(client: httpx.Client, days: int = 7) -> list:
+def fetch_espn_soccer(client: httpx.Client, days: int = 90) -> list:
     leagues = ["eng.1", "esp.1", "ger.1", "ita.1", "uefa.champions", "rus.1", "fra.1"]
     results = []
     today = date.today()
@@ -220,7 +220,7 @@ def fetch_opendota(client: httpx.Client) -> list:
     print(f"OpenDota: {len(results)} результатов")
     return results
 
-def fetch_espn_results(client: httpx.Client, sport: str, league: str, days: int = 7) -> list:
+def fetch_espn_results(client: httpx.Client, sport: str, league: str, days: int = 90) -> list:
     results = []
     today = date.today()
     for i in range(days):
@@ -295,12 +295,12 @@ def main():
     print(f"WP URL: {wp_url}")
     results = []
 
-    with httpx.Client(timeout=60) as client:
-        results.extend(fetch_espn_soccer(client, days=7))
+    with httpx.Client(timeout=120) as client:
+        results.extend(fetch_espn_soccer(client, days=90))
         results.extend(fetch_opendota(client))
         results.extend(fetch_cito_cs2(client))
-        results.extend(fetch_espn_results(client, "basketball", "nba", days=7))
-        results.extend(fetch_espn_results(client, "hockey", "nhl", days=7))
+        results.extend(fetch_espn_results(client, "basketball", "nba", days=90))
+        results.extend(fetch_espn_results(client, "hockey", "nhl", days=90))
 
     print(f"Всего результатов для сверки: {len(results)}")
 
