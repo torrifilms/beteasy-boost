@@ -1,4 +1,4 @@
-"""Линия букмекера и выбор самого вероятного исхода внутри каждого рынка."""
+"""Линия букмекера, снятие маржи и выбор ставок с ценностью."""
 
 from __future__ import annotations
 
@@ -10,7 +10,9 @@ class Outcome:
     code: str
     label: str
     decimal: float
-    probability: float
+    probability: float          # после снятия маржи
+    raw_implied: float = 0.0    # до снятия маржи
+    margin: float = 0.0         # маржа рынка
 
 
 def parse_american(raw: object) -> int | None:
@@ -40,12 +42,15 @@ def american_to_decimal(american: int) -> float:
     return 1 + 100 / abs(american)
 
 
-def devig(decimals: list[float]) -> list[float]:
+def devig(decimals: list[float]) -> tuple[list[float], float]:
+    """Снимает маржу. Возвращает (чистые вероятности, маржа рынка)."""
     raw = [1 / price for price in decimals if price > 1]
     if len(raw) != len(decimals) or not raw:
         raise ValueError("В рынке есть коэффициент не больше 1")
     total = sum(raw)
-    return [item / total for item in raw]
+    margin = total - 1.0
+    fair = [item / total for item in raw]
+    return fair, margin
 
 
 def close_odds(node: object) -> int | None:
@@ -62,10 +67,18 @@ def close_odds(node: object) -> int | None:
 
 def _market(pairs: list[tuple[str, str, int]]) -> list[Outcome]:
     decimals = [american_to_decimal(price) for _, _, price in pairs]
-    probs = devig(decimals)
+    fair_probs, margin = devig(decimals)
+    raw_implied = [1 / d for d in decimals]
     return [
-        Outcome(code=code, label=label, decimal=round(decimal, 2), probability=prob)
-        for (code, label, _), decimal, prob in zip(pairs, decimals, probs, strict=True)
+        Outcome(
+            code=code,
+            label=label,
+            decimal=round(decimal, 2),
+            probability=prob,
+            raw_implied=raw,
+            margin=margin,
+        )
+        for (code, label, _), decimal, prob, raw in zip(pairs, decimals, fair_probs, raw_implied, strict=True)
     ]
 
 
@@ -106,15 +119,27 @@ def outcomes_from_espn(
 
 
 def most_likely(markets: dict[str, list[Outcome]]) -> Outcome | None:
-    """Берём только уверенные исходы. Минимум 58% после снятия маржи."""
-    chosen: Outcome | None = None
+    """
+    Выбираем исход с учётом маржи:
+    - вероятность после снятия маржи ≥ 58%
+    - маржа рынка не слишком высокая (< 12%)
+    - предпочитаем исход с лучшим соотношением вероятности к марже
+    """
+    candidates: list[Outcome] = []
     for market in markets.values():
         for outcome in market:
             if outcome.probability < 0.58:
                 continue
-            if chosen is None or outcome.probability > chosen.probability:
-                chosen = outcome
-    return chosen
+            if outcome.margin > 0.12:
+                continue
+            candidates.append(outcome)
+
+    if not candidates:
+        return None
+
+    # Сортируем по «ценности»: высокая вероятность при низкой марже лучше
+    candidates.sort(key=lambda o: (o.probability - o.margin * 0.5), reverse=True)
+    return candidates[0]
 
 
 def team1_percent(markets: dict[str, list[Outcome]]) -> int:
