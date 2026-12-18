@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Sync Dota 2 teams from OpenDota API"""
+"""Sync Dota 2 teams from OpenDota API (fixed dates + better roster)"""
 import os
 import httpx
 import json
+from datetime import datetime
 
 wp = os.environ.get("WP_BASE_URL", "https://beteasy.ru").rstrip("/")
 if not wp.startswith("http"):
@@ -30,14 +31,16 @@ def get_players(client, team_id):
     if r.status_code != 200:
         return []
     players = []
-    for p in r.json()[:6]:
+    for p in r.json()[:7]:
         if p.get("is_current_team_member"):
-            players.append({
-                "name": p.get("name") or str(p.get("account_id", "")),
-                "role": "",
-                "country": "",
-                "photo": "",
-            })
+            name = p.get("name") or str(p.get("account_id", ""))
+            if name and name != "None":
+                players.append({
+                    "name": name,
+                    "role": "",
+                    "country": "",
+                    "photo": "",
+                })
     return players
 
 def get_matches(client, team_id):
@@ -46,8 +49,13 @@ def get_matches(client, team_id):
         return []
     matches = []
     for m in r.json()[:5]:
+        ts = m.get("start_time", 0)
+        try:
+            date = datetime.fromtimestamp(int(ts)).strftime("%d.%m.%Y")
+        except:
+            date = "—"
         matches.append({
-            "date": str(m.get("start_time", ""))[:10],
+            "date": date,
             "event": "",
             "opponent": m.get("opposing_team_name", "—"),
             "score": f"{m.get('radiant_score', 0)}-{m.get('dire_score', 0)}",
