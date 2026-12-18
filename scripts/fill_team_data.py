@@ -232,6 +232,75 @@ TEAMS = {
             {"date": "01.12", "event": "РПЛ", "opponent": "Динамо", "score": "3-0", "result": "W"},
         ],
     },
+    "furia": {
+        "team_game": "CS2", "team_country": "Бразилия", "team_founded": "2017",
+        "team_prize": "$3.2M", "team_majors": "1", "team_winrate": "65%",
+        "team_roster": [
+            {"nick": "FalleN", "name": "Gabriel Toledo", "role": "IGL", "country": "BR"},
+            {"nick": "KSCERATO", "name": "Kaike Cerato", "role": "Rifler", "country": "BR"},
+            {"nick": "YEKINDAR", "name": "Mareks Gaļinskis", "role": "Entry", "country": "LV"},
+            {"nick": "molodoy", "name": "Danil Golubenko", "role": "AWPer", "country": "KZ"},
+            {"nick": "yuurih", "name": "Yuri Santos", "role": "Rifler", "country": "BR"},
+        ],
+        "team_coach": "sidde",
+        "team_matches": [
+            {"date": "13.12", "event": "PGL Major", "opponent": "NaVi", "score": "3-1", "result": "W"},
+            {"date": "14.11", "event": "BLAST Rivals", "opponent": "Falcons", "score": "2-0", "result": "W"},
+            {"date": "21.06", "event": "IEM Cologne", "opponent": "Falcons", "score": "0-3", "result": "L"},
+        ],
+    },
+    "falcons": {
+        "team_game": "CS2", "team_country": "Саудовская Аравия", "team_founded": "2017",
+        "team_prize": "$2.5M", "team_majors": "1", "team_winrate": "64%",
+        "team_roster": [
+            {"nick": "m0NESY", "name": "Ilya Osipov", "role": "AWPer", "country": "RU"},
+            {"nick": "NiKo", "name": "Nikola Kovač", "role": "Rifler", "country": "BA"},
+            {"nick": "TeSeS", "name": "René Madsen", "role": "Rifler", "country": "DK"},
+            {"nick": "kyousuke", "name": "Maksim Lukin", "role": "Entry", "country": "RU"},
+            {"nick": "karrigan", "name": "Finn Andersen", "role": "IGL", "country": "DK"},
+        ],
+        "team_coach": "zonic",
+        "team_matches": [
+            {"date": "21.06", "event": "IEM Cologne", "opponent": "FURIA", "score": "3-0", "result": "W"},
+            {"date": "14.11", "event": "BLAST", "opponent": "FURIA", "score": "0-2", "result": "L"},
+            {"date": "05.12", "event": "PGL", "opponent": "Aurora", "score": "1-2", "result": "L"},
+        ],
+    },
+    "team-yandex": {
+        "team_game": "Dota 2", "team_country": "Россия", "team_founded": "2025",
+        "team_prize": "$3.1M", "team_majors": "0", "team_winrate": "66%",
+        "team_roster": [
+            {"nick": "watson", "name": "Alimzhan Islambekov", "role": "Carry", "country": "KZ"},
+            {"nick": "CHIRA_JUNIOR", "name": "Ilya Chirtsov", "role": "Mid", "country": "RU"},
+            {"nick": "ATF", "name": "Ammar Al-Assaf", "role": "Offlane", "country": "JO"},
+            {"nick": "Saksa", "name": "Martin Sazdov", "role": "Support", "country": "MK"},
+            {"nick": "Malady", "name": "Arman Orazbayev", "role": "Support", "country": "KZ"},
+        ],
+        "team_coach": "Accell",
+        "team_matches": [
+            {"date": "13.12", "event": "DreamLeague", "opponent": "Liquid", "score": "2-3", "result": "L"},
+            {"date": "12.12", "event": "DreamLeague", "opponent": "Liquid", "score": "2-0", "result": "W"},
+            {"date": "11.10", "event": "BLAST Slam", "opponent": "Spirit", "score": "3-1", "result": "W"},
+        ],
+    },
+    "psg": {
+        "team_game": "Футбол", "team_country": "Франция", "team_founded": "1970",
+        "team_prize": "—", "team_majors": "1", "team_winrate": "—",
+        "team_roster": [
+            {"nick": "Safonov", "name": "Matvey Safonov", "role": "Вратарь", "country": "RU"},
+            {"nick": "Hakimi", "name": "Achraf Hakimi", "role": "Защитник", "country": "MA"},
+            {"nick": "Marquinhos", "name": "Marquinhos", "role": "Защитник", "country": "BR"},
+            {"nick": "Vitinha", "name": "Vitinha", "role": "Полузащитник", "country": "PT"},
+            {"nick": "Dembélé", "name": "Ousmane Dembélé", "role": "Нападающий", "country": "FR"},
+            {"nick": "Kvaratskhelia", "name": "Khvicha Kvaratskhelia", "role": "Нападающий", "country": "GE"},
+        ],
+        "team_coach": "Luis Enrique",
+        "team_matches": [
+            {"date": "16.12", "event": "Intercontinental Cup", "opponent": "Sundowns", "score": "TBD", "result": "—"},
+            {"date": "12.12", "event": "Ligue 1", "opponent": "Paris FC", "score": "TBD", "result": "—"},
+            {"date": "08.12", "event": "Ligue 1", "opponent": "Monaco", "score": "2-1", "result": "W"},
+        ],
+    },
 }
 
 def find_page(client, slug):
