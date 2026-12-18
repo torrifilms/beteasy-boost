@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Расчёт прогнозов:
+"""Расчёт прогнозов (все страницы):
 - Футбол: ESPN Soccer
 - Dota 2: OpenDota
 - CS2: Cito API
@@ -19,11 +19,9 @@ auth = (os.environ.get("WP_USERNAME", ""), os.environ.get("WP_APP_PASSWORD", "")
 CITO_KEY = os.environ.get("CITO_API_KEY", "pk_demo_cito_live_a06c129e0a9ce1c39c3035bd187541c4")
 
 TEAM_ALIASES = {
-    # CS2 / Dota
     "нави": "navi", "виталити": "vitality", "спирит": "spirit",
     "тимспирит": "teamspirit", "фазе": "faze", "ликвид": "liquid",
     "моуз": "mouz", "биг": "big", "нип": "nip",
-    # Football
     "ланс": "lens", "гавр": "lehavre", "монако": "monaco", "анже": "angers",
     "наполи": "napoli", "лечче": "lecce", "айнтрахт": "eintracht",
     "вердер": "werder", "вильярреал": "villarreal", "реалсосьедад": "realsociedad",
@@ -44,7 +42,6 @@ TEAM_ALIASES = {
     "дортмунд": "dortmund", "арсенал": "arsenal", "ювентус": "juventus",
     "интер": "inter", "милан": "milan", "атлетико": "atletico",
     "севилья": "sevilla", "бетис": "betis", "валенсия": "valencia",
-    # New from logs
     "марсель": "marseille", "ницца": "nice", "парма": "parma",
     "хетафе": "getafe", "удинезе": "udinese", "эльверсберг": "elversberg",
     "штутгарт": "stuttgart", "тоттенхэм": "tottenham", "ренн": "rennes",
@@ -114,7 +111,6 @@ def find_match(results, team1, team2):
         h, a = normalize(r.get("home", "")), normalize(r.get("away", ""))
         if not h or not a:
             continue
-        # Flexible match: any significant overlap
         if (n1 in h or h in n1 or n1[:5] in h) and (n2 in a or a in n2 or n2[:5] in a):
             return r, False
         if (n2 in h or h in n2 or n2[:5] in h) and (n1 in a or a in n1 or n1[:5] in a):
@@ -269,6 +265,32 @@ def fetch_espn_results(client: httpx.Client, sport: str, league: str, days: int 
     print(f"ESPN {league}: {len(results)} результатов")
     return results
 
+def fetch_all_predictions(client: httpx.Client):
+    """Загружает все опубликованные прогнозы с пагинацией."""
+    all_posts = []
+    page = 1
+    while True:
+        try:
+            resp = client.get(
+                f"{wp_url}/wp-json/wp/v2/prediction",
+                params={"per_page": 100, "status": "publish", "page": page},
+                auth=auth,
+            )
+            if resp.status_code != 200:
+                break
+            posts = resp.json()
+            if not posts:
+                break
+            all_posts.extend(posts)
+            print(f"Загружено страница {page}: {len(posts)} прогнозов")
+            if len(posts) < 100:
+                break
+            page += 1
+        except Exception as e:
+            print(f"Ошибка загрузки страницы {page}: {e}")
+            break
+    return all_posts
+
 def main():
     print(f"WP URL: {wp_url}")
     results = []
@@ -283,16 +305,8 @@ def main():
     print(f"Всего результатов для сверки: {len(results)}")
 
     with httpx.Client(timeout=60) as client:
-        try:
-            resp = client.get(
-                f"{wp_url}/wp-json/wp/v2/prediction",
-                params={"per_page": 100, "status": "publish"},
-                auth=auth,
-            )
-            posts = resp.json()
-        except Exception as e:
-            print(f"Ошибка подключения к WP: {e}")
-            return
+        posts = fetch_all_predictions(client)
+        print(f"Всего прогнозов для проверки: {len(posts)}")
 
         settled = 0
         skipped = 0
@@ -316,8 +330,6 @@ def main():
             match, swapped = find_match(results, team1, team2)
             if not match:
                 not_found += 1
-                if "football" in sport or "футбол" in sport:
-                    print(f"Не найден: {team1} — {team2} ({sport})")
                 continue
 
             if swapped:
