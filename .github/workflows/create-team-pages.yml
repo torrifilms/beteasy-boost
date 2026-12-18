@@ -2,6 +2,11 @@ name: Create team pages
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - create-team-pages
+    paths:
+      - '.github/workflows/create-team-pages.yml'
 
 permissions:
   contents: read
