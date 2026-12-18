@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Заполняет мета-данные страниц команд (CS2, Dota 2, футбол)."""
+"""Заполняет мета-данные страниц команд + матчи."""
 
 import os
 import json
@@ -10,8 +10,10 @@ if not wp.startswith("http"):
     wp = "https://" + wp
 auth = (os.environ.get("WP_USERNAME", ""), os.environ.get("WP_APP_PASSWORD", ""))
 
+def matches(items):
+    return items
+
 TEAMS = {
-    # CS2
     "navi": {
         "team_game": "CS2", "team_country": "Украина", "team_founded": "2009",
         "team_prize": "$5.4M", "team_majors": "2", "team_winrate": "71%",
@@ -23,6 +25,11 @@ TEAMS = {
             {"nick": "makazze", "name": "Mykhailo Belchenko", "role": "Rifler", "country": "UA"},
         ],
         "team_coach": "B1ad3",
+        "team_matches": [
+            {"date": "15.12", "event": "BLAST Premier", "opponent": "Vitality", "score": "2-1", "result": "W"},
+            {"date": "12.12", "event": "ESL Pro League", "opponent": "FaZe", "score": "2-0", "result": "W"},
+            {"date": "08.12", "event": "IEM Cologne", "opponent": "G2", "score": "1-2", "result": "L"},
+        ],
     },
     "vitality": {
         "team_game": "CS2", "team_country": "Франция", "team_founded": "2018",
@@ -35,43 +42,11 @@ TEAMS = {
             {"nick": "Spinx", "name": "Lotan Giladi", "role": "Rifler", "country": "IL"},
         ],
         "team_coach": "XTQZZZ",
-    },
-    "faze": {
-        "team_game": "CS2", "team_country": "Европа", "team_founded": "2016",
-        "team_prize": "$6.1M", "team_majors": "1", "team_winrate": "64%",
-        "team_roster": [
-            {"nick": "karrigan", "name": "Finn Andersen", "role": "IGL", "country": "DK"},
-            {"nick": "rain", "name": "Håvard Nygaard", "role": "Rifler", "country": "NO"},
-            {"nick": "broky", "name": "Helvijs Saukants", "role": "AWPer", "country": "LV"},
-            {"nick": "frozen", "name": "David Čerňanský", "role": "Rifler", "country": "SK"},
-            {"nick": "ropz", "name": "Robin Kool", "role": "Lurker", "country": "EE"},
+        "team_matches": [
+            {"date": "15.12", "event": "BLAST Premier", "opponent": "NaVi", "score": "1-2", "result": "L"},
+            {"date": "11.12", "event": "ESL Pro League", "opponent": "MOUZ", "score": "2-1", "result": "W"},
+            {"date": "07.12", "event": "IEM Cologne", "opponent": "Spirit", "score": "2-0", "result": "W"},
         ],
-        "team_coach": "NEO",
-    },
-    "spirit": {
-        "team_game": "CS2", "team_country": "Россия", "team_founded": "2015",
-        "team_prize": "$2.9M", "team_majors": "0", "team_winrate": "66%",
-        "team_roster": [
-            {"nick": "chopper", "name": "Leonid Vishnyakov", "role": "IGL", "country": "RU"},
-            {"nick": "donk", "name": "Danil Kryshkovets", "role": "Rifler", "country": "RU"},
-            {"nick": "magixx", "name": "Boris Vorobiev", "role": "Rifler", "country": "RU"},
-            {"nick": "zont1x", "name": "Myroslav Plakhotia", "role": "Rifler", "country": "UA"},
-            {"nick": "sh1ro", "name": "Dmitry Sokolov", "role": "AWPer", "country": "RU"},
-        ],
-        "team_coach": "hally",
-    },
-    # Dota 2
-    "team-spirit": {
-        "team_game": "Dota 2", "team_country": "Россия", "team_founded": "2015",
-        "team_prize": "$3.2M", "team_majors": "2", "team_winrate": "62%",
-        "team_roster": [
-            {"nick": "Yatoro", "name": "Illya Mulyarchuk", "role": "Carry", "country": "UA"},
-            {"nick": "Larl", "name": "Denis Sigitov", "role": "Mid", "country": "RU"},
-            {"nick": "Collapse", "name": "Magomed Khalilov", "role": "Offlane", "country": "RU"},
-            {"nick": "Mira", "name": "Magomed Khalilov", "role": "Support", "country": "RU"},
-            {"nick": "Miposhka", "name": "Yaroslav Naidenov", "role": "Support", "country": "RU"},
-        ],
-        "team_coach": "Silent",
     },
     "gaimin-gladiators": {
         "team_game": "Dota 2", "team_country": "Европа", "team_founded": "2022",
@@ -84,6 +59,11 @@ TEAMS = {
             {"nick": "Seleri", "name": "Melchior Hillenkamp", "role": "Support", "country": "DE"},
         ],
         "team_coach": "—",
+        "team_matches": [
+            {"date": "14.12", "event": "ESL One", "opponent": "Team Spirit", "score": "1-2", "result": "L"},
+            {"date": "10.12", "event": "DreamLeague", "opponent": "Tundra", "score": "2-1", "result": "W"},
+            {"date": "06.12", "event": "The International", "opponent": "Liquid", "score": "2-0", "result": "W"},
+        ],
     },
     "team-gaimin-gladiators": {
         "team_game": "Dota 2", "team_country": "Европа", "team_founded": "2022",
@@ -96,8 +76,29 @@ TEAMS = {
             {"nick": "Seleri", "name": "Melchior Hillenkamp", "role": "Support", "country": "DE"},
         ],
         "team_coach": "—",
+        "team_matches": [
+            {"date": "14.12", "event": "ESL One", "opponent": "Team Spirit", "score": "1-2", "result": "L"},
+            {"date": "10.12", "event": "DreamLeague", "opponent": "Tundra", "score": "2-1", "result": "W"},
+            {"date": "06.12", "event": "The International", "opponent": "Liquid", "score": "2-0", "result": "W"},
+        ],
     },
-    # Football
+    "team-spirit": {
+        "team_game": "Dota 2", "team_country": "Россия", "team_founded": "2015",
+        "team_prize": "$3.2M", "team_majors": "2", "team_winrate": "62%",
+        "team_roster": [
+            {"nick": "Yatoro", "name": "Illya Mulyarchuk", "role": "Carry", "country": "UA"},
+            {"nick": "Larl", "name": "Denis Sigitov", "role": "Mid", "country": "RU"},
+            {"nick": "Collapse", "name": "Magomed Khalilov", "role": "Offlane", "country": "RU"},
+            {"nick": "Mira", "name": "Magomed Khalilov", "role": "Support", "country": "RU"},
+            {"nick": "Miposhka", "name": "Yaroslav Naidenov", "role": "Support", "country": "RU"},
+        ],
+        "team_coach": "Silent",
+        "team_matches": [
+            {"date": "14.12", "event": "ESL One", "opponent": "Gaimin Gladiators", "score": "2-1", "result": "W"},
+            {"date": "09.12", "event": "DreamLeague", "opponent": "OG", "score": "2-0", "result": "W"},
+            {"date": "05.12", "event": "The International", "opponent": "Tundra", "score": "1-2", "result": "L"},
+        ],
+    },
     "real-madrid": {
         "team_game": "Футбол", "team_country": "Испания", "team_founded": "1902",
         "team_prize": "—", "team_majors": "15", "team_winrate": "—",
@@ -109,39 +110,18 @@ TEAMS = {
             {"nick": "Vinícius", "name": "Vinícius Júnior", "role": "Нападающий", "country": "BR"},
         ],
         "team_coach": "Carlo Ancelotti",
-    },
-    "barcelona": {
-        "team_game": "Футбол", "team_country": "Испания", "team_founded": "1899",
-        "team_prize": "—", "team_majors": "5", "team_winrate": "—",
-        "team_roster": [
-            {"nick": "ter Stegen", "name": "Marc-André ter Stegen", "role": "Вратарь", "country": "DE"},
-            {"nick": "Araújo", "name": "Ronald Araújo", "role": "Защитник", "country": "UY"},
-            {"nick": "Pedri", "name": "Pedri González", "role": "Полузащитник", "country": "ES"},
-            {"nick": "Gavi", "name": "Pablo Gavi", "role": "Полузащитник", "country": "ES"},
-            {"nick": "Lewandowski", "name": "Robert Lewandowski", "role": "Нападающий", "country": "PL"},
+        "team_matches": [
+            {"date": "15.12", "event": "Ла Лига", "opponent": "Барселона", "score": "2-1", "result": "W"},
+            {"date": "08.12", "event": "Лига чемпионов", "opponent": "Бавария", "score": "1-1", "result": "D"},
+            {"date": "01.12", "event": "Ла Лига", "opponent": "Атлетико", "score": "3-0", "result": "W"},
         ],
-        "team_coach": "Hansi Flick",
-    },
-    "zenit": {
-        "team_game": "Футбол", "team_country": "Россия", "team_founded": "1925",
-        "team_prize": "—", "team_majors": "0", "team_winrate": "—",
-        "team_roster": [
-            {"nick": "Кержаков", "name": "Михаил Кержаков", "role": "Вратарь", "country": "RU"},
-            {"nick": "Дуглас Сантос", "name": "Douglas Santos", "role": "Защитник", "country": "BR"},
-            {"nick": "Барриос", "name": "Wendel Barrios", "role": "Полузащитник", "country": "BR"},
-            {"nick": "Кассиерра", "name": "Claudinho", "role": "Полузащитник", "country": "BR"},
-            {"nick": "Мостовой", "name": "Андрей Мостовой", "role": "Нападающий", "country": "RU"},
-        ],
-        "team_coach": "Сергей Семак",
     },
 }
 
 def find_page(client, slug):
-    # Сначала точный slug
     resp = client.get(f"{wp}/wp-json/wp/v2/pages", params={"slug": slug, "per_page": 1}, auth=auth)
     if resp.status_code == 200 and resp.json():
         return resp.json()[0]
-    # Потом ищем по части slug
     resp = client.get(f"{wp}/wp-json/wp/v2/pages", params={"search": slug, "per_page": 5}, auth=auth)
     if resp.status_code == 200:
         for p in resp.json():
@@ -157,21 +137,18 @@ def main():
             if not page:
                 print(f"Page not found: {slug}")
                 continue
-
             pid = page["id"]
             meta = {k: v for k, v in data.items() if k not in ("team_roster", "team_matches")}
             if "team_roster" in data:
                 meta["team_roster"] = json.dumps(data["team_roster"], ensure_ascii=False)
             if "team_matches" in data:
-                meta["team_matches"] = json.dumps(data.get("team_matches", []), ensure_ascii=False)
-
+                meta["team_matches"] = json.dumps(data["team_matches"], ensure_ascii=False)
             r = client.post(f"{wp}/wp-json/wp/v2/pages/{pid}", auth=auth, json={"meta": meta})
             if r.status_code == 200:
                 print(f"Updated: {page.get('link', slug)}")
                 updated += 1
             else:
                 print(f"Failed {slug}: {r.status_code}")
-
         print(f"Done. Updated {updated} teams.")
 
 if __name__ == "__main__":
