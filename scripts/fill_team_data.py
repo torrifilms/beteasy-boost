@@ -303,6 +303,21 @@ TEAMS = {
     },
 }
 
+def create_page(client, slug, title):
+    data = {
+        "title": title,
+        "slug": f"team-{slug}",
+        "status": "publish",
+        "content": f"<!-- wp:paragraph -->\n<p>Страница команды {title}</p>\n<!-- /wp:paragraph -->",
+        "template": "page-team-pro.php"
+    }
+    r = client.post(f"{wp}/wp-json/wp/v2/pages", auth=auth, json=data)
+    if r.status_code in (200, 201):
+        print(f"Created page: {slug}")
+        return r.json()
+    print(f"Failed to create {slug}: {r.status_code} {r.text[:150]}")
+    return None
+
 def find_page(client, slug):
     resp = client.get(f"{wp}/wp-json/wp/v2/pages", params={"slug": slug, "per_page": 1}, auth=auth)
     if resp.status_code == 200 and resp.json():
@@ -326,8 +341,11 @@ def main():
         for slug, data in TEAMS.items():
             page = find_page(client, slug)
             if not page:
-                print(f"Page not found: {slug}")
-                continue
+                # Создаём страницу если нет
+                title = slug.replace("-", " ").title()
+                page = create_page(client, slug, title)
+                if not page:
+                    continue
             pid = page["id"]
             meta = {k: v for k, v in data.items() if k not in ("team_roster", "team_matches")}
             if "team_roster" in data:
