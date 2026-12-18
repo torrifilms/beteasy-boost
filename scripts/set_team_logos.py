@@ -24,6 +24,10 @@ LOGOS = {
     "real-madrid": "https://upload.wikimedia.org/wikipedia/en/thumb/5/56/Real_Madrid_CF.svg/512px-Real_Madrid_CF.svg.png",
     "barcelona": "https://upload.wikimedia.org/wikipedia/en/thumb/4/47/FC_Barcelona_%28crest%29.svg/512px-FC_Barcelona_%28crest%29.svg.png",
     "zenit": "https://upload.wikimedia.org/wikipedia/en/thumb/e/eb/FC_Zenit_Saint_Petersburg_crest.svg/512px-FC_Zenit_Saint_Petersburg_crest.svg.png",
+    "furia": "https://liquipedia.net/commons/images/thumb/b/bd/FURIA_Esports_full_lightmode.png/300px-FURIA_Esports_full_lightmode.png",
+    "falcons": "https://liquipedia.net/commons/images/thumb/f/f3/Team_Falcons_2022_full_lightmode.png/300px-Team_Falcons_2022_full_lightmode.png",
+    "team-yandex": "https://liquipedia.net/commons/images/b/bd/Team_Yandex_full_lightmode.png",
+    "psg": "https://upload.wikimedia.org/wikipedia/en/thumb/a/a7/Paris_Saint-Germain_F.C..svg/512px-Paris_Saint-Germain_F.C..svg.png",
 }
 
 def find_page(client, slug):
