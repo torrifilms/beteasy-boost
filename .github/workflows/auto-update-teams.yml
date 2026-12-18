@@ -1,0 +1,25 @@
+name: Auto update team data
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'   # каждый понедельник в 06:00 UTC
+  workflow_dispatch:
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install httpx
+      - name: Enrich teams
+        env:
+          WP_BASE_URL: ${{ secrets.WP_BASE_URL }}
+          WP_USERNAME: ${{ secrets.WP_USERNAME }}
+          WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
+        run: |
+          python scripts/enrich_teams.py
+          python scripts/add_tournaments.py
+          python scripts/update_rosters.py
